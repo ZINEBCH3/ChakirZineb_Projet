@@ -1,0 +1,274 @@
+@model studentapp.Models.ViewModels.ScheduleManagementViewModel
+@{
+    ViewData["Title"] = "Scheduling";
+    var isClassMode = Model.ViewMode == "CLASS";
+}
+
+<div class="form-section">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4 gap-3">
+        <div>
+            <h5 class="fw-bold mb-1 d-flex align-items-center gap-2">
+                <i class="bi bi-calendar-week text-primary"></i>
+                @(isClassMode ? "Class Scheduling" : "Teacher Scheduling")
+            </h5>
+            <p class="text-muted small mb-0">
+                @(isClassMode ? "Define weekly schedule for a specific class group." : "Assign classes to a teacher based on their subject.")
+            </p>
+        </div>
+        <div class="mode-toggle">
+            <a href="@Url.Action("Scheduling", new { viewMode = "CLASS", selectedClass = Model.SelectedClass })" 
+               class="mode-toggle-btn @(isClassMode ? "active" : "") text-decoration-none">
+                <i class="bi bi-people"></i> By Class
+            </a>
+            <a href="@Url.Action("Scheduling", new { viewMode = "TEACHER", selectedTeacherId = Model.SelectedTeacherId })" 
+               class="mode-toggle-btn @(!isClassMode ? "active" : "") text-decoration-none">
+                <i class="bi bi-person"></i> By Teacher
+            </a>
+        </div>
+    </div>
+
+    <!-- Selection Context -->
+    <div class="mb-4">
+        @if (isClassMode)
+        {
+            <div class="class-tabs">
+                <span class="small text-muted text-uppercase fw-bold px-2 align-self-center">Select Class:</span>
+                @foreach (var cls in Model.Classes)
+                {
+                    <a href="@Url.Action("Scheduling", new { viewMode = "CLASS", selectedClass = cls })" 
+                       class="class-tab text-decoration-none @(Model.SelectedClass == cls ? "active" : "")">@cls</a>
+                }
+            </div>
+            @if (Model.ClassCourses.Any())
+            {
+                <div class="mt-2 p-2 rounded" style="background: #e0f2fe;">
+                    <small class="text-primary fw-semibold">
+                        <i class="bi bi-book me-1"></i>
+                        Topics available for @Model.SelectedClass:
+                        @foreach (var course in Model.ClassCourses)
+                        {
+                            <span class="badge bg-primary bg-opacity-20 text-primary ms-1">@course.Code</span>
+                        }
+                    </small>
+                </div>
+            }
+            else
+            {
+                <div class="mt-2 p-2 rounded" style="background: #fef3c7;">
+                    <small class="text-warning fw-semibold">
+                        <i class="bi bi-exclamation-triangle me-1"></i>
+                        No topics assigned to this class. Assign topics in Settings first.
+                    </small>
+                </div>
+            }
+        }
+        else
+        {
+            var selectedTeacher = Model.Teachers.FirstOrDefault(t => t.Id == Model.SelectedTeacherId);
+            <div class="p-3 rounded-3" style="background: #e0e7ff;">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="fw-bold small" style="color: #3730a3;">Select Teacher:</span>
+                    <form method="get" asp-action="Scheduling" class="flex-grow-1" style="max-width: 300px;">
+                        <input type="hidden" name="viewMode" value="TEACHER" />
+                        <select name="selectedTeacherId" class="form-select form-select-sm" onchange="this.form.submit()">
+                            @if (!Model.Teachers.Any())
+                            {
+                                <option>No teachers available</option>
+                            }
+                            @foreach (var teacher in Model.Teachers)
+                            {
+                                var isSelected = Model.SelectedTeacherId == teacher.Id;
+                                var subjectDisplay = string.IsNullOrEmpty(teacher.AssignedSubject) ? "No Subject" : teacher.AssignedSubject;
+                                <option value="@teacher.Id" selected="@isSelected">
+                                    @teacher.FirstName @teacher.LastName (@subjectDisplay)
+                                </option>
+                            }
+                        </select>
+                    </form>
+                </div>
+                @if (selectedTeacher != null)
+                {
+                    var teacherClasses = selectedTeacher.GetAssignedClassesList();
+                    <div class="mt-2">
+                        <small class="text-muted">
+                            <i class="bi bi-book me-1"></i>Subject: <strong>@(string.IsNullOrEmpty(selectedTeacher.AssignedSubject) ? "Not assigned" : selectedTeacher.AssignedSubject)</strong>
+                        </small>
+                        <br />
+                        <small class="text-muted">
+                            <i class="bi bi-people me-1"></i>Classes: 
+                            @if (teacherClasses.Any())
+                            {
+                                @foreach (var cls in teacherClasses)
+                                {
+                                    <span class="badge bg-success bg-opacity-20 text-success ms-1">@cls</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-warning">Not assigned</span>
+                            }
+                        </small>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <!-- Entry Form -->
+    @{
+        var teacherForForm = Model.Teachers.FirstOrDefault(t => t.Id == Model.SelectedTeacherId);
+        var teacherClassesForForm = teacherForForm?.GetAssignedClassesList() ?? new List<string>();
+        var canSubmit = isClassMode ? Model.ClassCourses.Any() : teacherClassesForForm.Any();
+    }
+    <form method="post" asp-action="CreateSchedule">
+        <input type="hidden" name="ViewMode" value="@Model.ViewMode" />
+        <input type="hidden" name="TeacherId" value="@Model.SelectedTeacherId" />
+        
+        <div class="p-4 rounded-3 border" style="background: #f8fafc;">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-2">
+                    <label class="form-label small text-uppercase text-muted fw-semibold">Day</label>
+                    <select name="Day" class="form-select">
+                        <option value="Monday">Monday</option>
+                        <option value="Tuesday">Tuesday</option>
+                        <option value="Wednesday">Wednesday</option>
+                        <option value="Thursday">Thursday</option>
+                        <option value="Friday">Friday</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-uppercase text-muted fw-semibold">Time</label>
+                    <div class="d-flex align-items-center gap-2">
+                        <input type="time" name="StartTime" class="form-control" value="08:00" />
+                        <span class="text-muted">-</span>
+                        <input type="time" name="EndTime" class="form-control" value="10:00" />
+                    </div>
+                </div>
+
+                @if (isClassMode)
+                {
+                    <input type="hidden" name="TargetClass" value="@Model.SelectedClass" />
+                    <div class="col-md-3">
+                        <label class="form-label small text-uppercase text-muted fw-semibold">Topic / Course</label>
+                        @if (Model.ClassCourses.Any())
+                        {
+                            <select name="CourseId" class="form-select">
+                                @foreach (var course in Model.ClassCourses)
+                                {
+                                    <option value="@course.Id">@course.Code - @course.Title</option>
+                                }
+                            </select>
+                        }
+                        else
+                        {
+                            <select name="CourseId" class="form-select" disabled>
+                                <option>No topics available for this class</option>
+                            </select>
+                            <small class="text-danger">Assign topics to this class first</small>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="col-md-3">
+                        <label class="form-label small text-uppercase text-muted fw-semibold">Assign To Class</label>
+                        @if (teacherClassesForForm.Any())
+                        {
+                            <select name="TargetClass" class="form-select">
+                                @foreach (var cls in teacherClassesForForm)
+                                {
+                                    <option value="@cls">@cls</option>
+                                }
+                            </select>
+                            <small class="text-muted">Only teacher's assigned classes</small>
+                        }
+                        else
+                        {
+                            <select name="TargetClass" class="form-select" disabled>
+                                <option>No classes assigned to this teacher</option>
+                            </select>
+                            <small class="text-danger">Assign classes to teacher first</small>
+                        }
+                    </div>
+                }
+
+                <div class="col-md-2">
+                    <label class="form-label small text-uppercase text-muted fw-semibold">Room</label>
+                    <input type="text" name="Room" class="form-control" placeholder="e.g. A-101" required />
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn @(isClassMode ? "btn-primary" : "btn-dark") w-100 fw-bold" @(canSubmit ? "" : "disabled")>
+                        Add to Schedule
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Schedule Display -->
+@{
+    var selectedTeacherDisplay = Model.Teachers.FirstOrDefault(t => t.Id == Model.SelectedTeacherId);
+}
+<div class="card-content">
+    <div class="card-header-custom">
+        <h5 class="fw-bold mb-0 d-flex align-items-center gap-2">
+            @if (isClassMode)
+            {
+                <span>Schedule for</span>
+                <span class="badge bg-primary bg-opacity-10 text-primary">@Model.SelectedClass</span>
+            }
+            else
+            {
+                <span>Schedule for</span>
+                <span class="badge" style="background: #e0e7ff; color: #4f46e5;">@selectedTeacherDisplay?.FirstName @selectedTeacherDisplay?.LastName</span>
+                @if (!string.IsNullOrEmpty(selectedTeacherDisplay?.AssignedSubject))
+                {
+                    <span class="badge bg-info bg-opacity-10 text-info">@selectedTeacherDisplay.AssignedSubject</span>
+                }
+            }
+        </h5>
+    </div>
+    <div class="p-4">
+        @if (!Model.Schedules.Any())
+        {
+            <div class="empty-state border rounded-3 border-dashed">
+                <i class="bi bi-calendar-x"></i>
+                <p class="mb-0 fst-italic">No schedule items found for this selection.</p>
+            </div>
+        }
+        else
+        {
+            <div class="schedule-grid">
+                @foreach (var slot in Model.Schedules)
+                {
+                    <div class="schedule-card @(!isClassMode ? "teacher" : "")">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <div class="fw-bold">@slot.Course?.Title</div>
+                                <div class="small text-muted">@slot.Day • @slot.StartTime - @slot.EndTime</div>
+                                <div class="d-flex gap-2 mt-2">
+                                    <span class="badge bg-light text-dark small">Room: @slot.Room</span>
+                                    @if (!isClassMode)
+                                    {
+                                        <span class="badge-class">@slot.ClassName</span>
+                                    }
+                                </div>
+                            </div>
+                            <form method="post" asp-action="DeleteSchedule">
+                                <input type="hidden" name="firebaseDocId" value="@slot.FirebaseDocId" />
+                                <input type="hidden" name="id" value="@slot.Id" />
+                                <input type="hidden" name="viewMode" value="@Model.ViewMode" />
+                                <input type="hidden" name="selectedClass" value="@Model.SelectedClass" />
+                                <input type="hidden" name="selectedTeacherId" value="@Model.SelectedTeacherId" />
+                                <button type="submit" class="btn-icon danger" onclick="return confirm('Remove this schedule?')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,144 @@
+@{
+    ViewData["Title"] = "Teacher Dashboard";
+    var subjectTitle = ViewBag.SubjectTitle as string ?? "Not Assigned";
+    var assignedClasses = ViewBag.AssignedClasses as List<string> ?? new List<string>();
+    var hasSubject = !string.IsNullOrEmpty(ViewBag.SubjectTitle as string);
+    var hasClasses = assignedClasses.Any();
+}
+
+<!-- Hero Section -->
+<div class="hero-card mb-4" style="background: linear-gradient(135deg, #7c3aed 0%, #6366f1 50%, #0ea5e9 100%);">
+    <div class="hero-content" style="max-width: 700px;">
+        <div class="d-flex align-items-center gap-2 mb-3" style="color: rgba(255,255,255,0.7);">
+            <i class="bi bi-person-workspace"></i>
+            <span class="small fw-semibold text-uppercase" style="letter-spacing: 0.1em;">Teacher Portal</span>
+        </div>
+        <h2>Welcome to your Dashboard</h2>
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+            <span style="color: rgba(255,255,255,0.8);">Subject:</span>
+            <span class="fw-bold" style="color: white; background: rgba(255,255,255,0.2); padding: 0.25rem 0.75rem; border-radius: 50px;">
+                @(hasSubject ? subjectTitle : "Not Assigned")
+            </span>
+        </div>
+        @if (hasClasses)
+        {
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                <span style="color: rgba(255,255,255,0.8);">Classes:</span>
+                @foreach (var cls in assignedClasses)
+                {
+                    <span style="color: white; background: rgba(255,255,255,0.2); padding: 0.25rem 0.75rem; border-radius: 50px; font-size: 0.85rem;">
+                        @cls
+                    </span>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                <span style="color: rgba(255,255,255,0.8);">Classes:</span>
+                <span style="color: #fbbf24; font-size: 0.85rem;">No classes assigned</span>
+            </div>
+        }
+    </div>
+    <i class="bi bi-journal-bookmark hero-icon"></i>
+</div>
+
+@if (!hasSubject || !hasClasses)
+{
+    <div class="alert alert-warning d-flex align-items-center gap-2 mb-4">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <div>
+            <strong>Setup Required:</strong> 
+            @if (!hasSubject && !hasClasses)
+            {
+                <span>You don't have a subject or classes assigned yet. Please contact an administrator.</span>
+            }
+            else if (!hasSubject)
+            {
+                <span>You don't have a subject assigned yet. Please contact an administrator.</span>
+            }
+            else
+            {
+                <span>You don't have any classes assigned yet. Please contact an administrator.</span>
+            }
+        </div>
+    </div>
+}
+
+<!-- Quick Actions -->
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <a href="@Url.Action("Gradebook")" class="quick-action h-100 @(!hasSubject || !hasClasses ? "opacity-50" : "")">
+            <div class="quick-action-icon" style="background: linear-gradient(135deg, #eef2ff, #e0e7ff); color: #6366f1;">
+                <i class="bi bi-journal-bookmark-fill"></i>
+            </div>
+            <h6>Gradebook</h6>
+            <p>Enter and manage student grades</p>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a href="@Url.Action("Attendance")" class="quick-action h-100 @(!hasSubject || !hasClasses ? "opacity-50" : "")">
+            <div class="quick-action-icon" style="background: linear-gradient(135deg, #fef3c7, #fde68a); color: #d97706;">
+                <i class="bi bi-clipboard-check-fill"></i>
+            </div>
+            <h6>Attendance</h6>
+            <p>Track student attendance</p>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a href="@Url.Action("Schedule")" class="quick-action h-100">
+            <div class="quick-action-icon" style="background: linear-gradient(135deg, #dcfce7, #bbf7d0); color: #16a34a;">
+                <i class="bi bi-clock-fill"></i>
+            </div>
+            <h6>My Schedule</h6>
+            <p>View your teaching schedule</p>
+        </a>
+    </div>
+</div>
+
+<!-- Teacher Info Card -->
+<div class="card-content">
+    <div class="card-header-custom">
+        <h5>
+            <i class="bi bi-info-circle-fill"></i>
+            Quick Tips
+        </h5>
+    </div>
+    <div class="card-body-custom">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="d-flex align-items-start gap-3 p-3 rounded-3" style="background: var(--gray-50);">
+                    <div style="width: 40px; height: 40px; background: linear-gradient(135deg, #dbeafe, #bfdbfe); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #2563eb; flex-shrink: 0;">
+                        <i class="bi bi-1-circle-fill"></i>
+                    </div>
+                    <div>
+                        <h6 class="fw-bold mb-1" style="color: var(--gray-900); font-size: 0.9rem;">Enter Grades</h6>
+                        <p class="small text-muted mb-0">Use the Gradebook to input student exam and TP scores for your assigned subject.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="d-flex align-items-start gap-3 p-3 rounded-3" style="background: var(--gray-50);">
+                    <div style="width: 40px; height: 40px; background: linear-gradient(135deg, #fef3c7, #fde68a); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #d97706; flex-shrink: 0;">
+                        <i class="bi bi-2-circle-fill"></i>
+                    </div>
+                    <div>
+                        <h6 class="fw-bold mb-1" style="color: var(--gray-900); font-size: 0.9rem;">Track Attendance</h6>
+                        <p class="small text-muted mb-0">Mark student absences by date for your assigned classes only.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="d-flex align-items-start gap-3 p-3 rounded-3" style="background: var(--gray-50);">
+                    <div style="width: 40px; height: 40px; background: linear-gradient(135deg, #dcfce7, #bbf7d0); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #16a34a; flex-shrink: 0;">
+                        <i class="bi bi-3-circle-fill"></i>
+                    </div>
+                    <div>
+                        <h6 class="fw-bold mb-1" style="color: var(--gray-900); font-size: 0.9rem;">View Schedule</h6>
+                        <p class="small text-muted mb-0">Check your assigned teaching sessions for your classes.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

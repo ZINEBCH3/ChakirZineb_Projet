@@ -1,0 +1,113 @@
+@model studentapp.Models.ViewModels.StudentDashboardViewModel
+@{
+    ViewData["Title"] = "Student Overview";
+}
+
+<!-- Hero Section -->
+<div class="hero-card mb-4">
+    <div class="hero-content" style="max-width: 600px;">
+        <div class="d-flex align-items-center gap-2 mb-3" style="color: rgba(255,255,255,0.7);">
+            <i class="bi bi-stars"></i>
+            <span class="small fw-semibold text-uppercase" style="letter-spacing: 0.1em;">Student Portal</span>
+        </div>
+        <h2>Welcome to your Dashboard</h2>
+        <p class="mb-0">
+            You are enrolled in <span class="fw-bold" style="color: white; background: rgba(255,255,255,0.2); padding: 0.25rem 0.75rem; border-radius: 50px;">@Model.AssignedClass</span>
+        </p>
+    </div>
+    <i class="bi bi-mortarboard hero-icon"></i>
+</div>
+
+<!-- Quick Actions -->
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <a href="@Url.Action("Transcript")" class="quick-action h-100">
+            <div class="quick-action-icon" style="background: linear-gradient(135deg, #eef2ff, #e0e7ff); color: #6366f1;">
+                <i class="bi bi-award-fill"></i>
+            </div>
+            <h6>My Transcript</h6>
+            <p>View your grades and GPA</p>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a href="@Url.Action("Attendance")" class="quick-action h-100">
+            <div class="quick-action-icon" style="background: linear-gradient(135deg, #fef3c7, #fde68a); color: #d97706;">
+                <i class="bi bi-calendar-check-fill"></i>
+            </div>
+            <h6>My Attendance</h6>
+            <p>Track your presence record</p>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a href="@Url.Action("Schedule")" class="quick-action h-100">
+            <div class="quick-action-icon" style="background: linear-gradient(135deg, #dcfce7, #bbf7d0); color: #16a34a;">
+                <i class="bi bi-clock-fill"></i>
+            </div>
+            <h6>My Schedule</h6>
+            <p>View your class timetable</p>
+        </a>
+    </div>
+</div>
+
+<!-- Student Information Card -->
+<div class="card-content">
+    <div class="card-header-custom">
+        <h5>
+            <i class="bi bi-person-badge-fill"></i>
+            Student Information
+        </h5>
+        <span class="badge-pill badge-class">
+            <i class="bi bi-bookmark-fill me-1"></i>@Model.Student.AssignedClass
+        </span>
+    </div>
+    <div class="card-body-custom">
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="d-flex align-items-center gap-3 p-3 rounded-3" style="background: var(--gray-50);">
+                    <div style="width: 48px; height: 48px; background: linear-gradient(135deg, #6366f1, #4f46e5); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700;">
+                        @(Model.Student.FirstName.Length > 0 ? Model.Student.FirstName[0].ToString() : "")@(Model.Student.LastName.Length > 0 ? Model.Student.LastName[0].ToString() : "")
+                    </div>
+                    <div>
+                        <div class="small text-muted fw-semibold text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.05em;">Full Name</div>
+                        <div class="fw-bold text-dark">@Model.Student.FirstName @Model.Student.LastName</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="d-flex align-items-center gap-3 p-3 rounded-3" style="background: var(--gray-50);">
+                    <div style="width: 48px; height: 48px; background: linear-gradient(135deg, #f0f9ff, #e0f2fe); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #0ea5e9;">
+                        <i class="bi bi-hash" style="font-size: 1.25rem;"></i>
+                    </div>
+                    <div>
+                        <div class="small text-muted fw-semibold text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.05em;">Matricule</div>
+                        <div class="fw-bold text-dark font-monospace">@Model.Student.Matricule</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="d-flex align-items-center gap-3 p-3 rounded-3" style="background: var(--gray-50);">
+                    <div style="width: 48px; height: 48px; background: linear-gradient(135deg, #fef3c7, #fde68a); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #d97706;">
+                        <i class="bi bi-people-fill" style="font-size: 1.25rem;"></i>
+                    </div>
+                    <div>
+                        <div class="small text-muted fw-semibold text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.05em;">Assigned Class</div>
+                        <div class="fw-bold text-dark">@Model.Student.AssignedClass</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="d-flex align-items-center gap-3 p-3 rounded-3" style="background: var(--gray-50);">
+                    <div style="width: 48px; height: 48px; background: linear-gradient(135deg, #dcfce7, #bbf7d0); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #16a34a;">
+                        <i class="bi bi-key-fill" style="font-size: 1.25rem;"></i>
+                    </div>
+                    <div>
+                        <div class="small text-muted fw-semibold text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.05em;">Access Code</div>
+                        <div class="fw-bold text-dark">
+                            <span class="badge-pill badge-code">@Model.Student.AccessCode</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

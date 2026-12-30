@@ -1,0 +1,141 @@
+@model studentapp.Models.ViewModels.TranscriptViewModel
+@{
+    ViewData["Title"] = "My Transcript";
+    var totalCoefficients = Model.CourseGrades.Where(cg => cg.Grades.Any()).Sum(cg => cg.Course.Coefficient);
+}
+
+<!-- Hero with GPA -->
+<div class="hero-card mb-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-end gap-4">
+        <div class="hero-content">
+            <div class="d-flex align-items-center gap-2 mb-3" style="color: rgba(255,255,255,0.7);">
+                <i class="bi bi-file-earmark-text"></i>
+                <span class="small fw-semibold text-uppercase" style="letter-spacing: 0.1em;">Academic Record</span>
+            </div>
+            <h2>Academic Transcript</h2>
+            <p class="mb-0">
+                <span class="fw-semibold" style="color: white;">@Model.Student.FirstName @Model.Student.LastName</span>
+                <span style="opacity: 0.6;"> • </span>
+                <span style="opacity: 0.8;">@Model.Student.AssignedClass</span>
+            </p>
+        </div>
+        <div class="gpa-badge">
+            <div class="gpa-label">Weighted Average</div>
+            <div class="gpa-value">
+                @Model.GPA.ToString("0.00") <span style="font-size: 1rem; opacity: 0.6;">/ 20</span>
+            </div>
+        </div>
+    </div>
+    <i class="bi bi-award hero-icon"></i>
+</div>
+
+<!-- Course Breakdown -->
+<div class="card-content">
+    <div class="card-header-custom">
+        <h5>
+            <i class="bi bi-book-half"></i>
+            Course Performance
+        </h5>
+        <span class="badge-pill" style="background: var(--gray-100); color: var(--gray-600);">
+            @Model.CourseGrades.Count Courses
+        </span>
+    </div>
+    <div class="card-body-custom">
+        @if (!Model.CourseGrades.Any())
+        {
+            <div class="empty-state">
+                <div class="empty-state-icon">
+                    <i class="bi bi-journal-x"></i>
+                </div>
+                <h6>No Courses Available</h6>
+                <p class="small mb-0">Your course grades will appear here once available.</p>
+            </div>
+        }
+        else
+        {
+            <div class="row g-3">
+                @foreach (var courseGrade in Model.CourseGrades)
+                {
+                    var avg = courseGrade.Average;
+                    var hasGrades = courseGrade.Grades.Any();
+                    var avgClass = avg >= 16 ? "grade-excellent" : (avg >= 14 ? "grade-good" : (avg >= 10 ? "grade-average" : "grade-poor"));
+                    var statusBg = avg >= 10 ? "linear-gradient(135deg, #dcfce7, #bbf7d0)" : "linear-gradient(135deg, #fee2e2, #fecaca)";
+                    var statusColor = avg >= 10 ? "#166534" : "#991b1b";
+                    
+                    <div class="col-12">
+                        <div class="p-4 rounded-3 border" style="transition: var(--transition); border-left: 4px solid @(avg >= 10 ? "#10b981" : (hasGrades ? "#ef4444" : "#e2e8f0"));">
+                            <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+                                <div class="d-flex gap-3">
+                                    <div class="d-flex align-items-center justify-content-center rounded-3 fw-bold" 
+                                         style="width: 56px; height: 56px; background: linear-gradient(135deg, #eef2ff, #e0e7ff); color: #4f46e5; font-size: 0.75rem;">
+                                        @courseGrade.Course.Code
+                                    </div>
+                                    <div>
+                                        <h6 class="fw-bold mb-1" style="color: var(--gray-900);">
+                                            @courseGrade.Course.Title
+                                            <span class="badge bg-warning bg-opacity-25 text-warning ms-2" style="font-size: 0.65rem;" title="Course Coefficient">
+                                                Coef. @courseGrade.Course.Coefficient
+                                            </span>
+                                        </h6>
+                                        <div class="d-flex align-items-center gap-2 text-muted small mb-2">
+                                            <span>@courseGrade.Course.Code</span>
+                                            <span>•</span>
+                                            <span>@courseGrade.Course.Credits Credits</span>
+                                        </div>
+                                        @if (hasGrades)
+                                        {
+                                            <div class="d-flex flex-wrap gap-2">
+                                                @foreach (var grade in courseGrade.Grades)
+                                                {
+                                                    <span class="badge-pill" style="background: var(--gray-100); color: var(--gray-700); font-size: 0.75rem;">
+                                                        <i class="bi bi-pencil-fill me-1" style="font-size: 0.6rem;"></i>
+                                                        @grade.Type: <strong>@grade.Value.ToString("0.0")</strong> (×@grade.Coefficient)
+                                                    </span>
+                                                }
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small fst-italic">No grades recorded yet</span>
+                                        }
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    @if (hasGrades)
+                                    {
+                                        <div class="d-inline-flex flex-column align-items-center p-3 rounded-3" style="background: @statusBg; min-width: 80px;">
+                                            <span class="fw-bold @avgClass" style="font-size: 1.75rem; line-height: 1;">
+                                                @avg.ToString("0.0")
+                                            </span>
+                                            <span class="small" style="color: @statusColor; font-weight: 600;">
+                                                @(avg >= 10 ? "Passed" : "Failed")
+                                            </span>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="d-inline-flex flex-column align-items-center p-3 rounded-3" style="background: var(--gray-100); min-width: 80px;">
+                                            <span class="text-muted" style="font-size: 1.75rem; line-height: 1;">—</span>
+                                            <span class="small text-muted">Pending</span>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+            
+            <!-- Coefficient Legend -->
+            <div class="mt-4 p-3 rounded-3" style="background: #fef3c7; border: 1px solid #fcd34d;">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-info-circle text-warning"></i>
+                    <small class="text-warning fw-semibold">
+                        Weighted Average Calculation: Each course grade is multiplied by its coefficient. 
+                        Higher coefficient = more impact on your final average.
+                    </small>
+                </div>
+            </div>
+        }
+    </div>
+</div>

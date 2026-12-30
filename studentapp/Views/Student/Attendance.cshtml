@@ -1,0 +1,103 @@
+@model studentapp.Models.ViewModels.StudentAttendanceViewModel
+@{
+    ViewData["Title"] = "My Attendance";
+    var absenceRate = Model.TotalAbsences > 0 ? "warning" : "success";
+}
+
+<!-- Summary Card -->
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="card-stat">
+            <div class="d-flex align-items-center gap-3">
+                <div class="stat-icon @(Model.TotalAbsences == 0 ? "success" : "danger")">
+                    <i class="bi bi-calendar-x-fill"></i>
+                </div>
+                <div>
+                    <div class="stat-value">@Model.TotalAbsences</div>
+                    <div class="stat-label">Total Absences</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card-stat h-100">
+            <div class="d-flex align-items-center gap-3 h-100">
+                <div class="stat-icon @(Model.TotalAbsences == 0 ? "success" : "warning")">
+                    <i class="bi bi-@(Model.TotalAbsences == 0 ? "emoji-smile-fill" : "exclamation-triangle-fill")"></i>
+                </div>
+                <div>
+                    <h6 class="fw-bold mb-1" style="color: var(--gray-900);">
+                        @(Model.TotalAbsences == 0 ? "Perfect Attendance!" : "Attendance Notice")
+                    </h6>
+                    <p class="text-muted small mb-0">
+                        @(Model.TotalAbsences == 0 
+                            ? "You have maintained perfect attendance. Keep up the great work!" 
+                            : $"You have {Model.TotalAbsences} recorded absence(s). Please ensure regular attendance.")
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Absences List -->
+<div class="card-content">
+    <div class="card-header-custom">
+        <h5>
+            <i class="bi bi-list-check"></i>
+            Absence History
+        </h5>
+    </div>
+    @if (!Model.Absences.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-state-icon" style="background: linear-gradient(135deg, #dcfce7, #bbf7d0);">
+                <i class="bi bi-check-circle-fill" style="color: #16a34a; opacity: 1;"></i>
+            </div>
+            <h6 style="color: #16a34a;">Excellent Attendance Record!</h6>
+            <p class="small mb-0">You have no recorded absences. Keep it up!</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-custom mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 50px;">#</th>
+                        <th>Date</th>
+                        <th>Subject</th>
+                        <th class="text-end">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{ var index = 1; }
+                    @foreach (var absence in Model.Absences.OrderByDescending(a => a.Date))
+                    {
+                        <tr>
+                            <td>
+                                <span class="text-muted fw-semibold">@(index++)</span>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div style="width: 36px; height: 36px; background: var(--gray-100); border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                                        <i class="bi bi-calendar-event text-muted"></i>
+                                    </div>
+                                    <span class="font-monospace fw-medium">@absence.Date</span>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="fw-semibold" style="color: var(--gray-800);">@absence.CourseName</span>
+                            </td>
+                            <td class="text-end">
+                                <span class="badge-pill badge-absent">
+                                    <i class="bi bi-x-circle-fill me-1"></i>Absent
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

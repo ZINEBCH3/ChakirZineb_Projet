@@ -1,0 +1,403 @@
+@model studentapp.Models.ViewModels.UserManagementViewModel
+@{
+    ViewData["Title"] = "User Management";
+    var isEditing = Model.EditingStudent != null || Model.EditingTeacher != null;
+    var editingStudent = Model.EditingStudent;
+    var editingTeacher = Model.EditingTeacher;
+    var isEditingTeacher = editingTeacher != null;
+    var isEditingStudent = editingStudent != null;
+    var editingTeacherClasses = editingTeacher?.GetAssignedClassesList() ?? new List<string>();
+    var editingTeacherSubjects = editingTeacher != null && !string.IsNullOrEmpty(editingTeacher.AssignedSubject)
+        ? editingTeacher.AssignedSubject.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList()
+        : new List<string>();
+
+    // Build JSON for class-course mapping (for JavaScript filtering)
+    var classCoursesJson = System.Text.Json.JsonSerializer.Serialize(
+        Model.ClassCourses.ToDictionary(
+            kvp => kvp.Key,
+            kvp => kvp.Value.Select(c => new { code = c.Code, title = c.Title, display = $"{c.Code} - {c.Title}" }).ToList()
+        )
+    );
+}
+
+<!-- Create/Edit User Form -->
+<div class="form-section @(isEditing ? "editing" : "")">
+    <h5 class="fw-bold mb-4 d-flex align-items-center gap-2">
+        @if (isEditing)
+        {
+            <i class="bi bi-pencil-square text-warning"></i>
+            <span>Edit User Details</span>
+        }
+        else
+        {
+            <i class="bi bi-person-plus text-primary"></i>
+            <span>Add New User & Assign Role</span>
+        }
+    </h5>
+
+    <form method="post" asp-action="CreateUser">
+        <input type="hidden" name="EditingId" value="@(editingStudent?.Id ?? editingTeacher?.Id)" />
+        
+        <div class="row g-3 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label small text-uppercase text-muted fw-semibold">Role</label>
+                @if (isEditing)
+                {
+                    <select name="UserType" id="userType" class="form-select" disabled>
+                        @if (isEditingStudent)
+                        {
+                            <option value="STUDENT" selected>Student</option>
+                            <option value="TEACHER">Teacher</option>
+                        }
+                        else
+                        {
+                            <option value="STUDENT">Student</option>
+                            <option value="TEACHER" selected>Teacher</option>
+                        }
+                    </select>
+                    <input type="hidden" name="UserType" value="@(isEditingStudent ? "STUDENT" : "TEACHER")" />
+                }
+                else
+                {
+                    <select name="UserType" id="userType" class="form-select">
+                        <option value="STUDENT">Student</option>
+                        <option value="TEACHER">Teacher</option>
+                    </select>
+                }
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-uppercase text-muted fw-semibold">First Name</label>
+                <input type="text" name="FirstName" class="form-control" placeholder="Alice" 
+                       value="@(editingStudent?.FirstName ?? editingTeacher?.FirstName)" required />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-uppercase text-muted fw-semibold">Last Name</label>
+                <input type="text" name="LastName" class="form-control" placeholder="Dupont" 
+                       value="@(editingStudent?.LastName ?? editingTeacher?.LastName)" required />
+            </div>
+            
+            <!-- Student Fields - Show by default when creating, hide when editing teacher -->
+            <div class="col-md-2 student-field" style="@(isEditingTeacher ? "display:none;" : "")">
+                <label class="form-label small text-uppercase text-muted fw-semibold">Assign Class</label>
+                <select name="AssignedClass" class="form-select" style="background-color: #dbeafe; border-color: #93c5fd;">
+                    @foreach (var cls in Model.Classes)
+                    {
+                        var isSelected = editingStudent?.AssignedClass == cls;
+                        <option value="@cls" selected="@isSelected">@cls</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 student-field" style="@(isEditingTeacher ? "display:none;" : "")">
+                <label class="form-label small text-uppercase text-muted fw-semibold">Matricule</label>
+                <input type="text" name="Matricule" class="form-control" placeholder="2023-001" 
+                       value="@editingStudent?.Matricule" />
+            </div>
+
+            <!-- Teacher Fields - Hidden by default when creating (since Student is default), show when editing teacher -->
+            <div class="col-md-2 teacher-field" style="@(isEditingTeacher ? "" : "display:none;")">
+                <label class="form-label small text-uppercase text-muted fw-semibold">Assign Subjects</label>
+                <select name="TeacherAssignedSubjects" id="teacherAssignedSubjects" class="form-select" multiple 
+                        style="background-color: #e0e7ff; border-color: #a5b4fc; min-height: 80px;">
+                    @foreach (var course in Model.Courses)
+                    {
+                        var subjectDisplayName = $"{course.Code} - {course.Title}";
+                        var isSelected = editingTeacherSubjects.Contains(subjectDisplayName);
+                        <option value="@subjectDisplayName" selected="@isSelected">@subjectDisplayName</option>
+                    }
+                </select>
+                <small class="text-muted">Hold Ctrl to select multiple</small>
+            </div>
+            <div class="col-md-2 teacher-field" style="@(isEditingTeacher ? "" : "display:none;")">
+                <label class="form-label small text-uppercase text-muted fw-semibold">Assign Classes</label>
+                <select name="TeacherAssignedClasses" id="teacherAssignedClasses" class="form-select" multiple 
+                        style="background-color: #fef3c7; border-color: #fcd34d; min-height: 80px;">
+                    @foreach (var cls in Model.Classes)
+                    {
+                        var isSelected = editingTeacherClasses.Contains(cls);
+                        <option value="@cls" selected="@isSelected">@cls</option>
+                    }
+                </select>
+                <small class="text-muted">Hold Ctrl to select multiple</small>
+            </div>
+
+            <div class="col-md-2">
+                @if (isEditing)
+                {
+                    <div class="d-flex gap-2">
+                        <a href="@Url.Action("Users")" class="btn btn-light flex-grow-1">
+                            <i class="bi bi-x-lg"></i>
+                        </a>
+                        <button type="submit" class="btn btn-warning flex-grow-1 fw-bold">Update</button>
+                    </div>
+                }
+                else
+                {
+                    <button type="submit" class="btn btn-success w-100 fw-bold">
+                        <i class="bi bi-plus-lg me-1"></i>Create
+                    </button>
+                }
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="row g-4">
+    <!-- Students List -->
+    <div class="col-lg-6">
+        <div class="card-content" style="max-height: 450px; display: flex; flex-direction: column;">
+            <div class="card-header-custom d-flex justify-content-between align-items-center">
+                <span class="fw-bold">Enrolled Students</span>
+                <span class="badge bg-secondary">@Model.Students.Count</span>
+            </div>
+            <div class="overflow-auto flex-grow-1">
+                @if (!Model.Students.Any())
+                {
+                    <div class="empty-state">
+                        <i class="bi bi-people"></i>
+                        <p class="mb-0 fst-italic">No students.</p>
+                    </div>
+                }
+                else
+                {
+                    @foreach (var student in Model.Students)
+                    {
+                        var isCurrentEdit = editingStudent?.Id == student.Id;
+                        // Get courses available for this student's class
+                        var studentCourses = Model.ClassCourses.ContainsKey(student.AssignedClass) 
+                            ? Model.ClassCourses[student.AssignedClass] 
+                            : new List<studentapp.Models.Course>();
+                        <div class="d-flex justify-content-between align-items-center p-3 border-bottom @(isCurrentEdit ? "bg-warning bg-opacity-10 border-start border-warning border-4" : "")" 
+                             style="transition: all 0.2s;">
+                            <div>
+                                <div class="fw-medium">@student.FirstName @student.LastName</div>
+                                <div class="d-flex align-items-center gap-2 mt-1">
+                                    <small class="text-muted">@student.Matricule</small>
+                                    <span class="badge-class">@student.AssignedClass</span>
+                                </div>
+                                @if (studentCourses.Any())
+                                {
+                                    <div class="d-flex flex-wrap gap-1 mt-1">
+                                        <small class="text-muted">Topics:</small>
+                                        @foreach (var course in studentCourses.Take(3))
+                                        {
+                                            <span class="badge bg-info bg-opacity-10 text-info border border-info" style="font-size: 0.65rem;">@course.Code</span>
+                                        }
+                                        @if (studentCourses.Count > 3)
+                                        {
+                                            <span class="badge bg-secondary bg-opacity-25 text-secondary" style="font-size: 0.65rem;">+@(studentCourses.Count - 3) more</span>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge-code">@student.AccessCode</span>
+                                <a href="@Url.Action("Users", new { editStudentId = student.Id })" class="btn-icon">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form method="post" asp-action="DeleteStudent" style="display: inline;">
+                                    <input type="hidden" name="id" value="@student.Id" />
+                                    <button type="submit" class="btn-icon danger" onclick="return confirm('Delete this student?')">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Teachers List -->
+    <div class="col-lg-6">
+        <div class="card-content" style="max-height: 450px; display: flex; flex-direction: column;">
+            <div class="card-header-custom d-flex justify-content-between align-items-center">
+                <span class="fw-bold">Faculty Staff</span>
+                <span class="badge bg-secondary">@Model.Teachers.Count</span>
+            </div>
+            <div class="overflow-auto flex-grow-1">
+                @if (!Model.Teachers.Any())
+                {
+                    <div class="empty-state">
+                        <i class="bi bi-book"></i>
+                        <p class="mb-0 fst-italic">No teachers.</p>
+                    </div>
+                }
+                else
+                {
+                    @foreach (var teacher in Model.Teachers)
+                    {
+                        var isCurrentEdit = editingTeacher?.Id == teacher.Id;
+                        var hasSubject = !string.IsNullOrEmpty(teacher.AssignedSubject);
+                        var assignedClassesList = teacher.GetAssignedClassesList();
+                        var hasClasses = assignedClassesList.Any();
+                        
+                        // Validate if teacher's subject exists in their assigned classes
+                        var subjectValid = true;
+                        if (hasSubject && hasClasses)
+                        {
+                            subjectValid = assignedClassesList.Any(cls => 
+                                Model.ClassCourses.ContainsKey(cls) && 
+                                Model.ClassCourses[cls].Any(c => $"{c.Code} - {c.Title}" == teacher.AssignedSubject));
+                        }
+                        
+                        <div class="d-flex justify-content-between align-items-center p-3 border-bottom @(isCurrentEdit ? "bg-warning bg-opacity-10 border-start border-warning border-4" : "")" 
+                             style="transition: all 0.2s;">
+                            <div>
+                                <div class="fw-medium">@teacher.FirstName @teacher.LastName</div>
+                                <div class="d-flex flex-column gap-1 mt-1">
+                                    <small class="@(hasSubject ? (subjectValid ? "text-primary" : "text-warning") : "text-danger") fw-medium">
+                                        <i class="bi @(hasSubject ? (subjectValid ? "bi-book" : "bi-exclamation-triangle") : "bi-book") me-1"></i>
+                                        @if (hasSubject)
+                                        {
+                                            @teacher.AssignedSubject
+                                            @if (!subjectValid)
+                                            {
+                                                <span class="text-warning ms-1" title="Subject not available in assigned classes">?</span>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <text>No Subject</text>
+                                        }
+                                    </small>
+                                    <div class="d-flex align-items-center flex-wrap gap-1">
+                                        <i class="bi bi-people text-success me-1"></i>
+                                        @if (hasClasses)
+                                        {
+                                            @foreach (var cls in assignedClassesList)
+                                            {
+                                                <span class="badge bg-success bg-opacity-25 text-success border border-success" style="font-size: 0.7rem;">@cls</span>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <small class="text-muted fw-medium">No Classes</small>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge-code">@teacher.AccessCode</span>
+                                <a href="@Url.Action("Users", new { editTeacherId = teacher.Id })" class="btn-icon">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form method="post" asp-action="DeleteTeacher" style="display: inline;">
+                                    <input type="hidden" name="id" value="@teacher.Id" />
+                                    <button type="submit" class="btn-icon danger" onclick="return confirm('Delete this teacher?')">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            var userTypeSelect = document.getElementById('userType');
+            var teacherClassesSelect = document.getElementById('teacherAssignedClasses');
+            var teacherSubjectsSelect = document.getElementById('teacherAssignedSubjects');
+            var subjectHint = document.getElementById('subjectHint');
+            
+            // Class-course mapping from server
+            var classCourses = @Html.Raw(classCoursesJson);
+            
+            function toggleFields() {
+                if (!userTypeSelect) return;
+                
+                const isStudent = userTypeSelect.value === 'STUDENT';
+                
+                // Show/hide student fields
+                document.querySelectorAll('.student-field').forEach(function(el) {
+                    el.style.display = isStudent ? '' : 'none';
+                });
+                
+                // Show/hide teacher fields
+                document.querySelectorAll('.teacher-field').forEach(function(el) {
+                    el.style.display = isStudent ? 'none' : '';
+                });
+                
+                // Update subjects when switching to teacher
+                if (!isStudent) {
+                    updateSubjectOptions();
+                }
+            }
+            
+            function updateSubjectOptions() {
+                if (!teacherClassesSelect || !teacherSubjectsSelect) return;
+                
+                // Get selected classes
+                var selectedClasses = Array.from(teacherClassesSelect.selectedOptions).map(opt => opt.value);
+                
+                // Collect all unique subjects from selected classes
+                var availableSubjects = new Set();
+                selectedClasses.forEach(function(className) {
+                    if (classCourses[className]) {
+                        classCourses[className].forEach(function(course) {
+                            availableSubjects.add(JSON.stringify(course));
+                        });
+                    }
+                });
+                
+                // Convert back to array of objects
+                var subjects = Array.from(availableSubjects).map(s => JSON.parse(s));
+                
+                // Clear and rebuild subject dropdown
+                teacherSubjectsSelect.innerHTML = '';
+                
+                if (subjects.length === 0) {
+                    var opt = document.createElement('option');
+                    opt.value = '';
+                    opt.textContent = '-- Select Classes First --';
+                    teacherSubjectsSelect.appendChild(opt);
+                    subjectHint.textContent = 'Select classes to see available subjects';
+                    subjectHint.className = 'text-warning';
+                } else {
+                    var defaultOpt = document.createElement('option');
+                    defaultOpt.value = '';
+                    defaultOpt.textContent = '-- Select Subject --';
+                    teacherSubjectsSelect.appendChild(defaultOpt);
+                    
+                    subjects.forEach(function(course) {
+                        var opt = document.createElement('option');
+                        opt.value = course.display;
+                        opt.textContent = course.display;
+                        teacherSubjectsSelect.appendChild(opt);
+                    });
+                    
+                    subjectHint.textContent = subjects.length + ' subject(s) available in selected classes';
+                    subjectHint.className = 'text-success';
+                }
+            }
+            
+            if (userTypeSelect) {
+                // Initial toggle based on current value
+                toggleFields();
+                
+                // Listen for changes
+                userTypeSelect.addEventListener('change', toggleFields);
+            }
+            
+            if (teacherClassesSelect) {
+                // Update subjects when classes change
+                teacherClassesSelect.addEventListener('change', function() {
+                    updateSubjectOptions();
+                });
+                
+                // Initial update if editing a teacher
+                @if (isEditingTeacher)
+                {
+                    <text>
+                    updateSubjectOptions();
+                    </text>
+                }
+            }
+        });
+    </script>
+}

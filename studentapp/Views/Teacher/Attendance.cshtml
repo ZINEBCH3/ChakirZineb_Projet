@@ -1,0 +1,117 @@
+@model studentapp.Models.ViewModels.AttendanceViewModel
+@{
+    ViewData["Title"] = "Attendance Register";
+    var hasSubject = !string.IsNullOrEmpty(Model.SubjectTitle);
+    var hasClasses = Model.Classes.Any();
+    var noClassesAssigned = ViewBag.NoClassesAssigned == true;
+}
+
+@if (noClassesAssigned || !hasClasses)
+{
+    <div class="form-section">
+        <div>
+            <h5 class="fw-bold mb-1">Attendance Register</h5>
+            <p class="text-danger small mb-0">
+                <i class="bi bi-exclamation-triangle me-1"></i>No classes assigned to you. Please contact an administrator.
+            </p>
+        </div>
+    </div>
+    <div class="card-content">
+        <div class="empty-state">
+            <i class="bi bi-people"></i>
+            <h5 class="fw-bold text-muted">No Classes Assigned</h5>
+            <p class="text-muted small">You cannot mark attendance until classes are assigned to you.</p>
+        </div>
+    </div>
+}
+else if (!hasSubject)
+{
+    <div class="form-section">
+        <div>
+            <h5 class="fw-bold mb-1">Attendance Register</h5>
+            <p class="text-danger small mb-0">
+                <i class="bi bi-exclamation-triangle me-1"></i>No subject assigned to you. Please contact an administrator.
+            </p>
+        </div>
+    </div>
+    <div class="card-content">
+        <div class="empty-state">
+            <i class="bi bi-book"></i>
+            <h5 class="fw-bold text-muted">No Subject Assigned</h5>
+            <p class="text-muted small">You cannot mark attendance until a subject is assigned to you.</p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="form-section">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
+            <div>
+                <h5 class="fw-bold mb-1">Attendance Register</h5>
+                <p class="text-muted small mb-0">
+                    Mark absences for <span class="fw-bold text-primary">@Model.SubjectTitle</span>
+                </p>
+            </div>
+            <form method="get" asp-action="Attendance" class="d-flex gap-2">
+                <input type="date" name="selectedDate" class="form-control" value="@Model.SelectedDate" onchange="this.form.submit()" />
+                <select name="selectedClass" class="form-select" onchange="this.form.submit()" style="min-width: 180px;">
+                    @foreach (var cls in Model.Classes)
+                    {
+                        var isSelected = Model.SelectedClass == cls;
+                        <option value="@cls" selected="@isSelected">@cls</option>
+                    }
+                </select>
+            </form>
+        </div>
+    </div>
+
+    <div class="card-content">
+        @if (!Model.Students.Any())
+        {
+            <div class="empty-state">
+                <i class="bi bi-people"></i>
+                <p class="mb-0 fst-italic">No students found in this class.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-custom mb-0">
+                    <thead>
+                        <tr>
+                            <th>Student Name</th>
+                            <th>Matricule</th>
+                            <th class="text-end">Status</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var student in Model.Students)
+                        {
+                            var isAbsent = Model.AbsentStudentIds.Contains(student.Id);
+                            <tr class="@(isAbsent ? "table-danger" : "")">
+                                <td class="fw-medium">@student.FirstName @student.LastName</td>
+                                <td class="text-muted">@student.Matricule</td>
+                                <td class="text-end">
+                                    <span class="badge @(isAbsent ? "badge-absent" : "badge-present") fw-bold">
+                                        @(isAbsent ? "ABSENT" : "PRESENT")
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <form method="post" asp-action="ToggleAttendance" class="d-inline">
+                                        <input type="hidden" name="studentId" value="@student.Id" />
+                                        <input type="hidden" name="selectedClass" value="@Model.SelectedClass" />
+                                        <input type="hidden" name="selectedDate" value="@Model.SelectedDate" />
+                                        <button type="submit" class="btn btn-sm @(isAbsent ? "btn-outline-secondary" : "btn-danger") fw-bold">
+                                            @(isAbsent ? "Mark Present" : "Mark Absent")
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}

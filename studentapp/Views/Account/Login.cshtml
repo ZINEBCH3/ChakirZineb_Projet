@@ -1,0 +1,139 @@
+@model studentapp.Models.LoginViewModel
+@{
+    ViewData["Title"] = "Login";
+    Layout = "_Layout";
+}
+
+<div class="login-container">
+    <div class="login-card">
+        <div class="login-brand">
+            <div class="login-brand-icon">
+                <img src="~/images/school-image.png" alt="Logo école" style="width: 3rem; height: 3rem; object-fit: contain;" />
+            </div>
+            <h1>futur-School</h1>
+            <p>School Management Platform</p>
+        </div>
+
+        @if (ViewBag.Error != null)
+        {
+            <div class="alert alert-danger alert-custom mb-4">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <span>@ViewBag.Error</span>
+            </div>
+        }
+
+        @if (ViewBag.LoginType == null)
+        {
+            <!-- Portal Selection -->
+            <a href="?type=ADMIN" class="login-option admin">
+                <div class="login-icon admin">
+                    <i class="bi bi-shield-lock-fill"></i>
+                </div>
+                <div class="flex-grow-1">
+                    <div class="fw-bold">Admin Portal</div>
+                    <small style="opacity: 0.7; font-size: 0.8rem;">Manage Users & Settings</small>
+                </div>
+                <i class="bi bi-arrow-right" style="opacity: 0.5; font-size: 1.25rem;"></i>
+            </a>
+
+            <a href="?type=TEACHER" class="login-option">
+                <div class="login-icon teacher">
+                    <i class="bi bi-person-workspace"></i>
+                </div>
+                <div class="flex-grow-1">
+                    <div class="fw-bold text-dark">Teacher Portal</div>
+                    <small class="text-muted" style="font-size: 0.8rem;">Access gradebook & attendance</small>
+                </div>
+                <i class="bi bi-arrow-right text-muted" style="font-size: 1.25rem;"></i>
+            </a>
+
+            <a href="?type=STUDENT" class="login-option">
+                <div class="login-icon student">
+                    <i class="bi bi-mortarboard-fill"></i>
+                </div>
+                <div class="flex-grow-1">
+                    <div class="fw-bold text-dark">Student Portal</div>
+                    <small class="text-muted" style="font-size: 0.8rem;">View grades & schedule</small>
+                </div>
+                <i class="bi bi-arrow-right text-muted" style="font-size: 1.25rem;"></i>
+            </a>
+
+            <div class="text-center mt-4 pt-3 border-top">
+                <small class="text-muted">
+                    <i class="bi bi-shield-check me-1"></i>
+                    Secure access powered by Firebase
+                </small>
+            </div>
+        }
+        else
+        {
+            <!-- Code Entry Form for all types -->
+            var loginType = ViewBag.LoginType?.ToString();
+            var isAdmin = loginType == "ADMIN";
+            var isTeacher = loginType == "TEACHER";
+            
+            string iconClass, iconColor;
+            string iconBg;
+            string title;
+            string placeholder;
+            
+            if (isAdmin)
+            {
+                iconClass = "bi-shield-lock-fill";
+                iconBg = "linear-gradient(135deg, #1e293b, #334155)";
+                iconColor = "#ffffff";
+                title = "Admin";
+                placeholder = "Enter admin code";
+            }
+            else if (isTeacher)
+            {
+                iconClass = "bi-person-workspace";
+                iconBg = "linear-gradient(135deg, #dbeafe, #bfdbfe)";
+                iconColor = "#2563eb";
+                title = "Teacher";
+                placeholder = "e.g., T-1234";
+            }
+            else
+            {
+                iconClass = "bi-mortarboard-fill";
+                iconBg = "linear-gradient(135deg, #e0e7ff, #c7d2fe)";
+                iconColor = "#4f46e5";
+                title = "Student";
+                placeholder = "e.g., S-1234";
+            }
+            
+            <div class="text-center mb-4">
+                <div style="width: 72px; height: 72px; background: @iconBg; border-radius: 18px; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem;">
+                    <i class="bi @iconClass" style="font-size: 2rem; color: @iconColor;"></i>
+                </div>
+                <h5 class="fw-bold text-dark mb-1">@title Login</h5>
+                <p class="text-muted small mb-0">Enter your access code to continue</p>
+            </div>
+
+            <form method="post" asp-action="Login">
+                <input type="hidden" name="LoginType" value="@loginType" />
+                <div class="mb-4">
+                    <label class="form-label small fw-semibold text-muted text-uppercase" style="letter-spacing: 0.05em;">
+                        <i class="bi bi-key-fill me-1"></i>Access Code
+                    </label>
+                    <input type="password" 
+                           name="AccessCode" 
+                           class="form-control form-control-lg" 
+                           placeholder="@placeholder" 
+                           style="font-size: 1.1rem; letter-spacing: 0.05em;"
+                           autofocus 
+                           autocomplete="off" />
+                </div>
+                <button type="submit" class="btn btn-primary-gradient w-100 py-3" style="font-size: 1rem;">
+                    <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
+                </button>
+            </form>
+
+            <div class="text-center mt-4 pt-3 border-top">
+                <a href="@Url.Action("Login")" class="text-decoration-none" style="color: var(--gray-500);">
+                    <i class="bi bi-arrow-left me-1"></i>Back to portal selection
+                </a>
+            </div>
+        }
+    </div>
+</div>
