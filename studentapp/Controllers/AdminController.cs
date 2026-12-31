@@ -151,6 +151,13 @@ namespace studentapp.Controllers
                 return RedirectToAction("Users");
             }
 
+            // Server-side validation
+            if (ModelState[nameof(model.FirstName)]?.Errors.Count > 0 ||
+                ModelState[nameof(model.LastName)]?.Errors.Count > 0)
+            {
+                TempData["Error"] = "Names must contain between 2 and 50 characters";
+                return RedirectToAction("Users");
+            }
             try
             {
                 // Check if this is an update
@@ -283,7 +290,13 @@ namespace studentapp.Controllers
                         };
 
                         _dataService.AddStudent(student);
-
+                        // Server-side validation
+                        if (ModelState[nameof(model.FirstName)]?.Errors.Count > 0 ||
+                            ModelState[nameof(model.LastName)]?.Errors.Count > 0)
+                        {
+                            TempData["Error"] = "Names must contain between 2 and 50 characters";
+                            return RedirectToAction("Users");
+                        }
                         try
                         {
                             var firebaseDocId = await _firebaseService.AddStudentAsync(student);
@@ -559,6 +572,8 @@ namespace studentapp.Controllers
                 return RedirectToAction("Scheduling", new { viewMode = model.ViewMode });
             }
 
+
+           
             try
             {
                 var schedule = new Schedule

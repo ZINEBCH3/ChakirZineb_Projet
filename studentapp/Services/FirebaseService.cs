@@ -112,7 +112,7 @@ namespace studentapp.Services
 
         public async Task<string> AddStudentAsync(Student student)
         {
-            student.AccessCode = GenerateAccessCode("STUDENT");
+            if (_db != null) student.AccessCode = GenerateAccessCode("STUDENT");
             var docRef = await Db.Collection("students").AddAsync(StudentToDocument(student));
             student.FirebaseDocId = docRef.Id;
             return docRef.Id;
@@ -206,7 +206,7 @@ namespace studentapp.Services
 
         public async Task<string> AddTeacherAsync(Teacher teacher)
         {
-            teacher.AccessCode = GenerateAccessCode("TEACHER");
+            if (_db != null) teacher.AccessCode = GenerateAccessCode("TEACHER");
             var docRef = await Db.Collection("teachers").AddAsync(TeacherToDocument(teacher));
             teacher.FirebaseDocId = docRef.Id;
             return docRef.Id;

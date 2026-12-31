@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace studentapp.Models.ViewModels
 {
     public class AdminDashboardViewModel
@@ -25,12 +26,17 @@ namespace studentapp.Models.ViewModels
     public class CreateUserViewModel
     {
         public string UserType { get; set; } = "STUDENT";
+        [Required, StringLength(50, MinimumLength = 2)]
         public string FirstName { get; set; } = string.Empty;
+
+        [Required, StringLength(50, MinimumLength = 2)]
         public string LastName { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
         public string Matricule { get; set; } = string.Empty;
         public string AssignedClass { get; set; } = string.Empty;
-        
+
+
+       
         /// <summary>
         /// The assigned subject name as a string (e.g., "CS101 - Intro to Algorithms")
         /// Kept for backward compatibility; prefer using TeacherAssignedSubjects when assigning multiple
