@@ -1,8 +1,9 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using studentapp.Models;
 using studentapp.Models.ViewModels;
 using studentapp.Services;
-using Microsoft.AspNetCore.Authorization;
+
 namespace studentapp.Controllers
 {
     [Authorize(Roles = "Admin")]
@@ -105,7 +106,7 @@ namespace studentapp.Controllers
             }
 
             var classes = _dataService.GetClasses();
-            
+
             // Build class-to-courses mapping
             var classCourses = new Dictionary<string, List<Course>>();
             foreach (var className in classes)
@@ -158,6 +159,7 @@ namespace studentapp.Controllers
                 TempData["Error"] = "Names must contain between 2 and 50 characters";
                 return RedirectToAction("Users");
             }
+
             try
             {
                 // Check if this is an update
@@ -167,12 +169,12 @@ namespace studentapp.Controllers
                     {
                         var students = await _firebaseService.GetStudentsAsync();
                         var student = students.FirstOrDefault(s => s.Id == model.EditingId.Value);
-                        
+
                         if (student == null)
                         {
                             student = _dataService.GetStudent(model.EditingId.Value);
                         }
-                        
+
                         if (student != null)
                         {
                             student.FirstName = model.FirstName;
@@ -180,9 +182,9 @@ namespace studentapp.Controllers
                             student.Email = model.Email;
                             student.Matricule = model.Matricule;
                             student.AssignedClass = model.AssignedClass;
-                            
+
                             _dataService.UpdateStudent(student);
-                            
+
                             if (!string.IsNullOrEmpty(student.FirebaseDocId))
                             {
                                 try
@@ -195,7 +197,7 @@ namespace studentapp.Controllers
                                     _logger.LogWarning(ex, "Failed to update student in Firebase");
                                 }
                             }
-                            
+
                             TempData["Success"] = "Student updated successfully";
                         }
                     }
@@ -203,12 +205,12 @@ namespace studentapp.Controllers
                     {
                         var teachers = await _firebaseService.GetTeachersAsync();
                         var teacher = teachers.FirstOrDefault(t => t.Id == model.EditingId.Value);
-                        
+
                         if (teacher == null)
                         {
                             teacher = _dataService.GetTeacher(model.EditingId.Value);
                         }
-                        
+
                         if (teacher != null)
                         {
                             teacher.FirstName = model.FirstName;
@@ -225,17 +227,17 @@ namespace studentapp.Controllers
                                 teacher.AssignedSubject = model.AssignedSubject;
                             }
 
-                            teacher.AssignedClasses = model.TeacherAssignedClasses != null && model.TeacherAssignedClasses.Any() 
-                                ? string.Join(", ", model.TeacherAssignedClasses) 
+                            teacher.AssignedClasses = model.TeacherAssignedClasses != null && model.TeacherAssignedClasses.Any()
+                                ? string.Join(", ", model.TeacherAssignedClasses)
                                 : string.Empty;
-                            
+
                             // Validate that the selected subjects exist in at least one of the assigned classes
                             if (!string.IsNullOrEmpty(teacher.AssignedSubject) && !string.IsNullOrEmpty(teacher.AssignedClasses))
                             {
                                 var assignedClassesList = teacher.GetAssignedClassesList();
                                 var subjectList = teacher.AssignedSubject.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
                                 var subjectExistsInClasses = false;
-                                
+
                                 foreach (var cls in assignedClassesList)
                                 {
                                     var classCoursesForClass = _dataService.GetCoursesByClass(cls);
@@ -249,15 +251,15 @@ namespace studentapp.Controllers
                                     }
                                     if (subjectExistsInClasses) break;
                                 }
-                                
+
                                 if (!subjectExistsInClasses)
                                 {
                                     TempData["Warning"] = "Warning: The selected subject(s) are not available in any of the assigned classes.";
                                 }
                             }
-                            
+
                             _dataService.UpdateTeacher(teacher);
-                            
+
                             if (!string.IsNullOrEmpty(teacher.FirebaseDocId))
                             {
                                 try
@@ -270,7 +272,7 @@ namespace studentapp.Controllers
                                     _logger.LogWarning(ex, "Failed to update teacher in Firebase");
                                 }
                             }
-                            
+
                             TempData["Success"] = "Teacher updated successfully";
                         }
                     }
@@ -290,13 +292,7 @@ namespace studentapp.Controllers
                         };
 
                         _dataService.AddStudent(student);
-                        // Server-side validation
-                        if (ModelState[nameof(model.FirstName)]?.Errors.Count > 0 ||
-                            ModelState[nameof(model.LastName)]?.Errors.Count > 0)
-                        {
-                            TempData["Error"] = "Names must contain between 2 and 50 characters";
-                            return RedirectToAction("Users");
-                        }
+
                         try
                         {
                             var firebaseDocId = await _firebaseService.AddStudentAsync(student);
@@ -321,8 +317,8 @@ namespace studentapp.Controllers
                             AssignedSubject = model.TeacherAssignedSubjects != null && model.TeacherAssignedSubjects.Any()
                                 ? string.Join(", ", model.TeacherAssignedSubjects)
                                 : model.AssignedSubject,
-                            AssignedClasses = model.TeacherAssignedClasses != null && model.TeacherAssignedClasses.Any() 
-                                ? string.Join(", ", model.TeacherAssignedClasses) 
+                            AssignedClasses = model.TeacherAssignedClasses != null && model.TeacherAssignedClasses.Any()
+                                ? string.Join(", ", model.TeacherAssignedClasses)
                                 : string.Empty
                         };
 
@@ -332,7 +328,7 @@ namespace studentapp.Controllers
                             var assignedClassesList = teacher.GetAssignedClassesList();
                             var subjectList = teacher.AssignedSubject.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
                             var subjectExistsInClasses = false;
-                            
+
                             foreach (var cls in assignedClassesList)
                             {
                                 var classCoursesForClass = _dataService.GetCoursesByClass(cls);
@@ -346,7 +342,7 @@ namespace studentapp.Controllers
                                 }
                                 if (subjectExistsInClasses) break;
                             }
-                            
+
                             if (!subjectExistsInClasses)
                             {
                                 TempData["Warning"] = "Warning: The selected subject(s) are not available in any of the assigned classes.";
@@ -389,9 +385,9 @@ namespace studentapp.Controllers
             {
                 var students = await _firebaseService.GetStudentsAsync();
                 var student = students.FirstOrDefault(s => s.Id == id);
-                
+
                 _dataService.DeleteStudent(id);
-                
+
                 if (student != null && !string.IsNullOrEmpty(student.FirebaseDocId))
                 {
                     try
@@ -404,14 +400,14 @@ namespace studentapp.Controllers
                         _logger.LogWarning(ex, "Failed to delete student from Firebase with ID: {FirebaseDocId}", student.FirebaseDocId);
                     }
                 }
-                
+
                 TempData["Success"] = "Student deleted successfully";
             }
             catch (Exception ex)
             {
                 TempData["Error"] = $"Error deleting: {ex.Message}";
             }
-            
+
             return RedirectToAction("Users");
         }
 
@@ -424,9 +420,9 @@ namespace studentapp.Controllers
             {
                 var teachers = await _firebaseService.GetTeachersAsync();
                 var teacher = teachers.FirstOrDefault(t => t.Id == id);
-                
+
                 _dataService.DeleteTeacher(id);
-                
+
                 if (teacher != null && !string.IsNullOrEmpty(teacher.FirebaseDocId))
                 {
                     try
@@ -439,14 +435,14 @@ namespace studentapp.Controllers
                         _logger.LogWarning(ex, "Failed to delete teacher from Firebase with ID: {FirebaseDocId}", teacher.FirebaseDocId);
                     }
                 }
-                
+
                 TempData["Success"] = "Teacher deleted successfully";
             }
             catch (Exception ex)
             {
                 TempData["Error"] = $"Error deleting: {ex.Message}";
             }
-            
+
             return RedirectToAction("Users");
         }
 
@@ -463,7 +459,7 @@ namespace studentapp.Controllers
             {
                 teachers = await _firebaseService.GetTeachersAsync();
                 if (!teachers.Any()) teachers = _dataService.GetTeachers();
-                
+
                 courses = await _firebaseService.GetCoursesAsync();
                 if (!courses.Any()) courses = _dataService.GetCourses();
             }
@@ -497,7 +493,7 @@ namespace studentapp.Controllers
                 {
                     _logger.LogWarning(ex, "Failed to get schedules from Firebase");
                 }
-                
+
                 if (!schedules.Any())
                 {
                     schedules = _dataService.GetSchedulesByClass(selectedClass);
@@ -528,7 +524,7 @@ namespace studentapp.Controllers
                         {
                             _logger.LogWarning(ex, "Failed to get schedules from Firebase");
                         }
-                        
+
                         if (!schedules.Any())
                         {
                             schedules = _dataService.GetSchedules().Where(s => courseIds.Contains(s.CourseId)).ToList();
@@ -572,8 +568,6 @@ namespace studentapp.Controllers
                 return RedirectToAction("Scheduling", new { viewMode = model.ViewMode });
             }
 
-
-           
             try
             {
                 var schedule = new Schedule
@@ -590,19 +584,19 @@ namespace studentapp.Controllers
                 {
                     // Teacher mode - get the course from teacher's assigned subject
                     var teacher = _dataService.GetTeacher(model.TeacherId ?? 0);
-                    
+
                     if (teacher == null)
                     {
                         TempData["Error"] = "Teacher not found";
                         return RedirectToAction("Scheduling", new { viewMode = model.ViewMode });
                     }
-                    
+
                     if (string.IsNullOrEmpty(teacher.AssignedSubject))
                     {
                         TempData["Error"] = "Teacher must have an assigned subject";
                         return RedirectToAction("Scheduling", new { viewMode = model.ViewMode });
                     }
-                    
+
                     // Verify the target class is one of the teacher's assigned classes
                     var teacherClasses = teacher.GetAssignedClassesList();
                     if (!teacherClasses.Contains(model.TargetClass))
@@ -610,7 +604,7 @@ namespace studentapp.Controllers
                         TempData["Error"] = "Teacher is not assigned to this class";
                         return RedirectToAction("Scheduling", new { viewMode = model.ViewMode, selectedTeacherId = model.TeacherId });
                     }
-                    
+
                     var courses = _dataService.GetCourses();
                     var course = courses.FirstOrDefault(c => $"{c.Code} - {c.Title}" == teacher.AssignedSubject);
                     if (course == null)
@@ -618,9 +612,9 @@ namespace studentapp.Controllers
                         TempData["Error"] = "Could not find course for teacher's subject";
                         return RedirectToAction("Scheduling", new { viewMode = model.ViewMode, selectedTeacherId = model.TeacherId });
                     }
-                    
+
                     schedule.CourseId = course.Id;
-                    
+
                     // Verify the teacher's subject is available in the target class
                     if (!_dataService.IsCoursInClass(course.Id, model.TargetClass))
                     {
@@ -669,7 +663,7 @@ namespace studentapp.Controllers
             try
             {
                 _dataService.DeleteSchedule(id);
-                
+
                 if (!string.IsNullOrEmpty(firebaseDocId))
                 {
                     try
@@ -682,7 +676,7 @@ namespace studentapp.Controllers
                         _logger.LogWarning(ex, "Failed to delete schedule from Firebase with ID: {FirebaseDocId}", firebaseDocId);
                     }
                 }
-                
+
                 TempData["Success"] = "Schedule deleted successfully";
             }
             catch (Exception ex)
@@ -691,6 +685,23 @@ namespace studentapp.Controllers
             }
 
             return RedirectToAction("Scheduling", new { viewMode, selectedClass, selectedTeacherId });
+        }
+
+        // Settings: assign subjects to classes
+        public IActionResult Settings()
+        {
+            ViewBag.FirstName = HttpContext.Session.GetString("FirstName");
+            ViewBag.LastName = HttpContext.Session.GetString("LastName");
+            ViewBag.Classes = _dataService.GetClasses();
+            ViewBag.Courses = _dataService.GetCourses();
+            return View(_dataService.GetClassCourses());
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public IActionResult Settings(string className, int courseId)
+        {
+            _dataService.AddClassCourse(className, courseId);
+            return RedirectToAction(nameof(Settings));
         }
     }
 }

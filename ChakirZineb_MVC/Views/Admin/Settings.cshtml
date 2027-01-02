@@ -1,0 +1,30 @@
+﻿@model List<studentapp.Models.ClassCourse>
+@{
+    ViewData["Title"] = "Settings";
+}
+
+<form method="post" asp-action="Settings" class="card p-3 mb-3">
+    <label>Class</label>
+    <select name="className" class="form-control mb-2">
+        @foreach (var name in (List<string>)ViewBag.Classes)
+        {
+            <option>@name</option>
+        }
+    </select>
+    <label>Subject</label>
+    <select name="courseId" class="form-control mb-2">
+        @foreach (var c in (List<studentapp.Models.Course>)ViewBag.Courses)
+        {
+            <option value="@c.Id">@c.Code - @c.Title</option>
+        }
+    </select>
+    <button type="submit" class="btn btn-primary">Assign</button>
+</form>
+
+<table class="table">
+    <tr><th>Class</th><th>Subject</th></tr>
+    @foreach (var x in Model.OrderBy(x => x.ClassName))
+    {
+        <tr><td>@x.ClassName</td><td>@x.Course?.Title</td></tr>
+    }
+</table>
