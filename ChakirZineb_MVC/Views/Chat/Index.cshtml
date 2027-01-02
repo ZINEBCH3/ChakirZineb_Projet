@@ -1,0 +1,17 @@
+﻿@model List<studentapp.Models.Entities.MessageChat>
+@{
+    ViewData["Title"] = "AI Assistant";
+}
+
+
+
+@foreach (var m in Model)
+{
+    <p><strong>You:</strong> @m.Question</p>
+    <p><strong>Assistant:</strong> @m.Reponse</p>
+}
+
+<form method="post" asp-action="Index">
+    <input name="question" class="form-control" maxlength="500" required />
+    <button type="submit" class="btn btn-primary mt-2">Send</button>
+</form>

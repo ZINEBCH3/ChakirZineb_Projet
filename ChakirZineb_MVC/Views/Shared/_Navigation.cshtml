@@ -74,6 +74,13 @@
                 <span>My Schedule</span>
             </a>
         }
+        @* AI assistant *@
+        <a href="@Url.Action("Index", "Chat")" class="nav-link-sidebar @(controller == "Chat" ? "active" : "")">
+            <i class="bi bi-chat-dots-fill"></i>
+            <span>AI Assistant</span>
+        </a>
+
+
     </div>
 
     <div class="sidebar-footer">

@@ -15,6 +15,6 @@ public class ApplicationDbContext : DbContext
     public DbSet<Note> Notes { get; set; }
     public DbSet<Absence> Absences { get; set; }
     public DbSet<Seance> Seances { get; set; }
-
     public DbSet<ClasseMatiere> ClasseMatieres { get; set; }
+    public DbSet<MessageChat> Messages { get; set; }
 }

@@ -5,6 +5,7 @@
 		<RollForward>Major</RollForward>
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
+		<UserSecretsId>31f4ee4e-046c-44df-b069-fe596546fc8e</UserSecretsId>
 	</PropertyGroup>
 
   <ItemGroup>
